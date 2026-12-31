@@ -1,0 +1,78 @@
+name: Build iOS (xtool)
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-build.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install xtool
+        run: brew install xtool-org/tap/xtool
+
+      - name: Inspect toolchain
+        run: |
+          swift --version
+          xcrun -sdk iphoneos -show-sdk-path
+          xtool --help
+          xtool dev build --help || true
+
+      - name: Run unit tests on iOS Simulator
+        working-directory: ios
+        run: |
+          SIM_ID=$(python3 - <<'PY'
+          import json, subprocess
+          raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "iPhone", "--json"])
+          data = json.loads(raw)
+          for runtime, devices in sorted(data.get("devices", {}).items(), reverse=True):
+              for dev in devices:
+                  if dev.get("isAvailable"):
+                      print(dev["udid"])
+                      raise SystemExit(0)
+          raise SystemExit("No available iPhone Simulator found")
+          PY
+          )
+          echo "Using simulator UDID: $SIM_ID"
+          xcodebuild test -scheme MusiKoi -destination "id=$SIM_ID"
+
+      - name: Build iOS app with xtool and package unsigned IPA
+        working-directory: ios
+        run: |
+          xtool dev build --configuration release
+          mkdir -p build_artifact/Payload
+          if [ -d "xtool/MusiKoi.app" ]; then
+            cp -R "xtool/MusiKoi.app" build_artifact/Payload/
+            (cd build_artifact && zip -qry "../MusiKoi-unsigned.ipa" Payload)
+          elif ls xtool/*.ipa >/dev/null 2>&1; then
+            cp xtool/*.ipa MusiKoi-unsigned.ipa
+          else
+            APP_PATH=$(find . -maxdepth 4 -name "MusiKoi.app" -type d | head -n 1)
+            if [ -z "$APP_PATH" ]; then
+              echo "Error: Could not locate MusiKoi.app or .ipa output from xtool."
+              find . -maxdepth 4
+              exit 1
+            fi
+            cp -R "$APP_PATH" build_artifact/Payload/
+            (cd build_artifact && zip -qry "../MusiKoi-unsigned.ipa" Payload)
+          fi
+          ls -lh MusiKoi-unsigned.ipa
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusiKoi-iOS-unsigned-ipa
+          path: ios/MusiKoi-unsigned.ipa
+          if-no-files-found: error

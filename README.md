@@ -1,6 +1,6 @@
 # MusiKoi
 
-Minimalist, lyrics-first, zero-telemetry local Android music player engineered in **Matte Black & Hot Rod Red**.
+Minimalist, lyrics-first, zero-telemetry local music player for **Android** and **iOS** (`xtool` / SwiftPM), engineered in **Matte Black & Hot Rod Red**.
 
 ---
 
@@ -158,6 +158,51 @@ gradle :app:assembleRelease
 Output APK: `app/build/outputs/apk/release/app-release.apk`
 
 If `MUSIKOI_KEYSTORE_PATH` is unset, Gradle builds an unsigned minified release APK using R8/ProGuard shrinking.
+
+---
+
+## iOS (`xtool` / SwiftPM)
+
+The native iOS port lives inside `ios/` and targets **iOS 16+** using 100% first-party Apple frameworks (`SwiftUI`, `AVFoundation`, `MediaPlayer`, `SQLite3`, `UniformTypeIdentifiers`) with zero third-party dependencies and zero telemetry.
+
+### iOS Feature Parity
+- **Matte Black & Hot Rod Red 80/20 UI:** Custom geometric `GriddyIcons`, tactile buttons, frosted-glass `SlidingGlassSidebar` (`.ultraThinMaterial` + `#CC141418`), and dynamic `uKoi` footer.
+- **Files App & Linked Folders:** Exposes `On My iPhone → MusiKoi` directly in Apple's Files app (`UIFileSharingEnabled`), plus a **`+ Folder`** document picker with persistent security-scoped bookmarks and recursive subfolder filter chips (`.mp3`, `.flac`, `.m4a`, `.wav`, `.ogg`, `.opus`, `.aac`, `.alac`, `.aiff`).
+- **Dual-Deck `AVAudioEngine` Crossfade & Automix:** Equal-power `cos`/`sin` crossfade (`1–12s`), `-45 dBFS` trailing silence detection, and Lock Screen / Control Center integration (`MPNowPlayingInfoCenter` + `MPRemoteCommandCenter`).
+- **Real-Time Bass-Reactive Edge Glow:** Zero-allocation 2nd-order Butterworth LPF (`135 Hz`) tapping internal `AVAudioEngine` mixer buffers (zero microphone permission required) feeding a latency-compensated `BassEnergyBus` and 60fps `Canvas` overlay.
+- **Smart Synced Lyrics & SQLite Cache:** Metadata sanitization, local `.lrc` sidecar loading, multi-stage HTTPS-only LRCLIB matching, parameterized SQLite offline cache (`LyricsDatabase`), tap-to-seek `LyricsCanvas`, and long-press `ManualLyricsDialog`.
+
+### Building iOS with `xtool`
+1. **GitHub Actions (Automated CI from Windows/Linux/macOS):**
+   - Push changes under `ios/` or trigger **Build iOS (xtool)** manually in the **Actions** tab (`.github/workflows/ios-build.yml`).
+   - GitHub Actions (`macos-15`) installs `xtool`, runs `MusiKoiTests` on an iPhone Simulator, builds a Release bundle via `xtool dev build --configuration release`, and uploads **`MusiKoi-iOS-unsigned-ipa`** (`ios/MusiKoi-unsigned.ipa`) for sideloading via **AltStore**, **SideStore**, or **Sideloadly**.
+2. **Local `xtool` CLI:**
+   ```bash
+   cd ios
+   xtool dev build --configuration release
+   # Or sign & deploy directly to a USB-connected iPhone:
+   xtool dev
+   ```
+
+```text
+ios/
+├── Package.swift
+├── xtool.yml
+├── MusiKoi/
+│   ├── Resources/
+│   │   ├── Info.plist
+│   │   └── Assets.xcassets/
+│   └── Sources/
+│       ├── App/MusiKoiApp.swift
+│       ├── Audio/DualDeckAudioEngine.swift
+│       ├── Audio/DSP/
+│       ├── Core/ (Security/, Theme/, UI/)
+│       ├── Data/ (Local/, Remote/)
+│       ├── Domain/ (Models/, UseCases/)
+│       └── Presentation/ (Library/, Player/, PlayerViewModel.swift)
+└── MusiKoiTests/
+    └── MusiKoiCoreTests.swift
+```
 
 ---
 

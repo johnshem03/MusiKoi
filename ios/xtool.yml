@@ -1,0 +1,5 @@
+version: 1
+bundleID: com.ukoi.musikoi
+product: MusiKoi
+infoPath: MusiKoi/Resources/Info.plist
+iconPath: MusiKoi/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png

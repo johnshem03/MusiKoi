@@ -17,3 +17,11 @@ signing.properties
 *.aab
 .DS_Store
 Thumbs.db
+
+# iOS / xtool / SwiftPM
+ios/.build/
+ios/.swiftpm/
+ios/.xtool-tmp/
+ios/xtool/
+*.ipa
+*.xcarchive
